@@ -4182,3 +4182,18 @@ body::before {
         justify-self: center;
     }
 }
+
+/* Preserve the lyric screenshot and its text within the article column. */
+.body-float-img:has(> img[src="/images/jack-blues/hope-for-love.webp"]) {
+    clear: both;
+    float: none;
+    width: min(100%, 460px);
+    margin: 24px auto 28px;
+}
+.reader-body .body-float-img > img[src="/images/jack-blues/hope-for-love.webp"] {
+    aspect-ratio: auto;
+    height: auto;
+}
+.reader-hero[src="/images/jack-blues/hailey-and-selena.webp"] {
+    object-position: center 39%;
+}
