@@ -1591,6 +1591,10 @@
                        '<\/figure>';
             }
 
+            if (/^<h2>[^<>]+<\/h2>$/.test(line)) {
+                return sanitiseInline(line);
+            }
+
             if (line.charAt(0) === '>') {
                 return '<blockquote>' + sanitiseInline(line.slice(1).trim()) + '</blockquote>';
             }

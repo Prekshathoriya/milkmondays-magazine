@@ -265,6 +265,10 @@ function buildBodyHtml(raw) {
         '</figure>';
     }
 
+    if (/^<h2>[^<>]+<\/h2>$/.test(text)) {
+        return preserveEditorialInlineHtml(text);
+    }
+
     if (text.charAt(0) === '>') {
       return '<blockquote>' + preserveEditorialInlineHtml(text.slice(1).trim()) + '</blockquote>';
     }

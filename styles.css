@@ -4197,3 +4197,17 @@ body::before {
 .reader-hero[src="/images/jack-blues/hailey-and-selena.webp"] {
     object-position: center 39%;
 }
+
+/* Keep the full movie poster and uncropped photography in the Cousins feature. */
+.reader-hero[src="/images/cousins-dock/movie-poster.jpg"] {
+    display: block;
+    width: min(100%, 430px);
+    height: auto;
+    aspect-ratio: auto;
+    margin: 0 auto 32px;
+}
+
+.reader-body .body-float-img > img[src^="/images/cousins-dock/"] {
+    aspect-ratio: auto;
+    height: auto;
+}
