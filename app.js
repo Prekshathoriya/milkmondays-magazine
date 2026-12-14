@@ -29,7 +29,6 @@
     var stateView, magContent, heroSection, postsGrid;
     var modalBg, modalPanel, modalBody, closeBtn;
     var navButtons, logoBtn;
-    var shareStoryBtn;
 
     /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
        INIT
@@ -45,11 +44,9 @@
         closeBtn    = document.getElementById('modal-close');
         navButtons  = document.querySelectorAll('.nav-btn');
         logoBtn     = document.getElementById('logo-btn');
-        shareStoryBtn = document.getElementById('share-story-btn');
 
         bindNav();
         bindModal();
-        bindShareStory();
         bindSearch();
         loadPosts();
 
@@ -143,22 +140,6 @@
         if (activeCategory === 'saved') {
             renderMag();
         }
-    }
-
-    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-       STORY TIME SUBMISSION CTA
-    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-    function bindShareStory() {
-        if (!shareStoryBtn) return;
-
-        shareStoryBtn.addEventListener('click', function () {
-            try { localStorage.setItem('mm_story_submit_clicked', 'true'); } catch (e) {}
-        });
-
-        shareStoryBtn.addEventListener('error', function () {
-            var fallback = shareStoryBtn.getAttribute('data-fallback-href');
-            if (fallback) shareStoryBtn.setAttribute('href', fallback);
-        }, true);
     }
 
     /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -353,7 +334,10 @@
             .then(function (data) {
                 if (typeof window.mm_hideSkeleton === 'function') window.mm_hideSkeleton();
 
-                allPosts = (data.posts || []).sort(function (a, b) {
+                allPosts = (data.posts || []).map(function (post) {
+                    if (/^story[ -]time$/i.test(post.category)) post.category = 'Archives';
+                    return post;
+                }).sort(function (a, b) {
                     return new Date(b.date) - new Date(a.date);
                 });
 
