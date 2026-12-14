@@ -143,23 +143,6 @@
 
     <!-- Netlify Identity (only needed for /admin) -->
     <script src="https://identity.netlify.com/v1/netlify-identity-widget.js" defer></script>
-    <style>
-        .studio-nav {
-            display: inline-flex; align-items: center; white-space: nowrap;
-            font-size: var(--fs-xs); font-weight: 500; letter-spacing: .06em;
-            text-transform: uppercase; padding: 10px 18px;
-            color: var(--grey); text-decoration: none;
-            transition: color var(--dur-fast) var(--ease);
-        }
-        .studio-nav:hover, .studio-nav:focus-visible { color: var(--black); }
-    </style>
-    <script>
-        // Retain old category bookmarks without intercepting article links.
-        if (/^\/magazine(?:\.html)?\/?$/.test(location.pathname)) {
-            const query = new URLSearchParams(location.search);
-            if (!query.has('article') && query.get('category') === 'story-time') location.replace('/vision-board');
-        }
-    </script>
 </head>
 <body>
 
@@ -182,7 +165,6 @@
                 <button class="nav-btn" data-category="fashion">Fashion</button>
                 <button class="nav-btn" data-category="pop-culture">Pop Culture</button>
                 <button class="nav-btn" data-category="archives">Archives</button>
-                <a class="studio-nav" href="/vision-board">Vision Board Studio</a>
                 <button class="nav-btn" data-category="saved">Saved</button>
             </nav>
             <div class="site-search-wrap">
@@ -315,7 +297,6 @@
                 <ul class="footer-social-list">
                     <li><a href="https://www.instagram.com/milkmondayss/" target="_blank" rel="noopener">Instagram ↗</a></li>
                     <li><a href="mailto:milkmondaysbiz@gmail.com">Email Editorial ↗</a></li>
-                    <li><a href="/vision-board">Vision Board Studio ↗</a></li>
                     <li class="footer-fallback-link"><a href="/privacy-policy">Privacy Policy</a></li>
                 </ul>
             </div>

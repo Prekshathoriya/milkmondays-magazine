@@ -48,11 +48,12 @@
 
     <link rel="stylesheet" href="styles.css">
     <style>
-        .category-tile[data-cat="vision-board"]::before { background: var(--pink-deep); }
-        @media (min-width: 769px) and (max-width: 1024px) {
-            .category-grid-members-retired > .category-tile[data-cat="vision-board"] {
-                grid-column: 1 / -1; width: calc((100% - 26px) / 2); justify-self: center;
-            }
+        @media (min-width: 1025px) {
+            .category-grid-members-retired { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .category-grid-members-retired > .category-tile:not(.category-tile-large),
+            .category-grid-members-retired > .category-tile[data-cat="archives"] { grid-column: span 1; }
+            .category-grid-members-retired > .category-tile-large,
+            .category-grid-members-retired > .saved-tile { grid-column: 1 / -1; }
         }
     </style>
 </head>
@@ -76,7 +77,7 @@
             <div class="cover-hero-copy">
 
                 <h1 class="cover-hero-title">Everyday things, kept on <em>purpose</em>.</h1>
-                <p class="cover-hero-sub">Skincare routines, fashion notes, pop culture takes, and a studio for your 2027 vision board. Pick a corner below, or read the whole archive.</p>
+                <p class="cover-hero-sub">Skincare routines, fashion notes, and pop culture takes. Pick a corner below, or read the whole archive.</p>
                 <div class="cover-hero-actions">
                     <a href="magazine.html" class="btn btn-primary">Enter the Archive →</a>
                     <span class="cover-hero-scroll-hint">or choose a section ↓</span>
@@ -149,18 +150,6 @@
                 </span>
             </a>
 
-            <a href="/vision-board" class="category-tile" data-cat="vision-board">
-                <span class="ribbon-tab" aria-hidden="true"></span>
-                <div>
-                    <span class="category-tile-index">05</span>
-                    <h3 class="category-tile-name">Vision Board Studio</h3>
-                    <p class="category-tile-desc">Turn your photos into a printable 2027 vision board.</p>
-                </div>
-                <span class="category-tile-cta">Make my board
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-                </span>
-            </a>
-
             <a href="/magazine" class="category-tile category-tile-large" data-cat="all">
                 <span class="ribbon-tab" aria-hidden="true"></span>
                 <div>
@@ -213,7 +202,6 @@
                 <ul class="footer-social-list">
                     <li><a href="https://www.instagram.com/milkmondayss/" target="_blank" rel="noopener">Instagram ↗</a></li>
                     <li><a href="mailto:milkmondaysbiz@gmail.com">Email Editorial ↗</a></li>
-                    <li><a href="/vision-board">Vision Board Studio ↗</a></li>
                     <li class="footer-fallback-link"><a href="/privacy-policy">Privacy Policy</a></li>
                 </ul>
             </div>
