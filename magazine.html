@@ -143,6 +143,22 @@
 
     <!-- Netlify Identity (only needed for /admin) -->
     <script src="https://identity.netlify.com/v1/netlify-identity-widget.js" defer></script>
+    <style>
+        .studio-nav {
+            display: inline-flex; align-items: center; white-space: nowrap;
+            font-size: var(--fs-xs); font-weight: 500; letter-spacing: .06em;
+            text-transform: uppercase; padding: 10px 14px; border-radius: var(--radius-full);
+            color: var(--black); background: var(--pink); text-decoration: none;
+        }
+        .studio-nav:hover, .studio-nav:focus-visible { background: var(--pink-deep); }
+    </style>
+    <script>
+        // Retain old category bookmarks without intercepting article links.
+        if (/^\/magazine(?:\.html)?\/?$/.test(location.pathname)) {
+            const query = new URLSearchParams(location.search);
+            if (!query.has('article') && query.get('category') === 'story-time') location.replace('/vision-board');
+        }
+    </script>
 </head>
 <body>
 
@@ -165,7 +181,7 @@
                 <button class="nav-btn" data-category="fashion">Fashion</button>
                 <button class="nav-btn" data-category="pop-culture">Pop Culture</button>
                 <button class="nav-btn" data-category="archives">Archives</button>
-                <button class="nav-btn" data-category="story-time">Story Time</button>
+                <a class="studio-nav" href="/vision-board">Vision Board Studio</a>
                 <button class="nav-btn" data-category="saved">Saved</button>
             </nav>
             <div class="site-search-wrap">
@@ -298,8 +314,7 @@
                 <ul class="footer-social-list">
                     <li><a href="https://www.instagram.com/milkmondayss/" target="_blank" rel="noopener">Instagram ↗</a></li>
                     <li><a href="mailto:milkmondaysbiz@gmail.com">Email Editorial ↗</a></li>
-                    <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSeJXuNUvNWlvlJMZzQz0Re5Kmu2Ew5G_2smDMUnfhYkmn0gTw/viewform?usp=publish-editor" target="_blank" rel="noopener" id="footer-storytime-link">Submit a Story Time Entry ↗</a></li>
-                    <li class="footer-fallback-link"><a href="https://forms.gle/ag7ZiZ99ivKEaoqaA" target="_blank" rel="noopener">Form not loading? Use backup link ↗</a></li>
+                    <li><a href="/vision-board">Vision Board Studio ↗</a></li>
                     <li class="footer-fallback-link"><a href="/privacy-policy">Privacy Policy</a></li>
                 </ul>
             </div>
@@ -321,21 +336,12 @@
         <span>Back to top</span>
     </button>
 
-    <!-- Persistent Story Time submission CTA -->
-    <a id="share-story-btn"
-       class="share-story-btn"
-       href="https://docs.google.com/forms/d/e/1FAIpQLSeJXuNUvNWlvlJMZzQz0Re5Kmu2Ew5G_2smDMUnfhYkmn0gTw/viewform?usp=publish-editor"
-       data-fallback-href="https://forms.gle/ag7ZiZ99ivKEaoqaA"
-       target="_blank"
-       rel="noopener"
-       aria-label="Share your Story Time entry">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
-            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
-            <path d="M2 2l7.586 7.586"></path>
-            <circle cx="11" cy="11" r="2"></circle>
+    <a class="share-story-btn" href="/vision-board" aria-label="Open Vision Board Studio">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 12h9M12 3v18M12 9h9M12 16h9"/>
         </svg>
-        <span>Share Your Story</span>
+        <span>Vision Board Studio</span>
     </a>
 
     <script>

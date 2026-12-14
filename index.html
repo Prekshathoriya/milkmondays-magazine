@@ -47,6 +47,14 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Playball&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="styles.css">
+    <style>
+        .category-tile[data-cat="vision-board"]::before { background: var(--pink-deep); }
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .category-grid-members-retired > .category-tile[data-cat="vision-board"] {
+                grid-column: 1 / -1; width: calc((100% - 26px) / 2); justify-self: center;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -68,7 +76,7 @@
             <div class="cover-hero-copy">
 
                 <h1 class="cover-hero-title">Everyday things, kept on <em>purpose</em>.</h1>
-                <p class="cover-hero-sub">Skincare routines, fashion notes, pop culture takes, and the odd story someone trusted us with. Pick a corner below, or read the whole archive.</p>
+                <p class="cover-hero-sub">Skincare routines, fashion notes, pop culture takes, and a studio for your 2027 vision board. Pick a corner below, or read the whole archive.</p>
                 <div class="cover-hero-actions">
                     <a href="magazine.html" class="btn btn-primary">Enter the Archive →</a>
                     <span class="cover-hero-scroll-hint">or choose a section ↓</span>
@@ -141,14 +149,14 @@
                 </span>
             </a>
 
-            <a href="/magazine?category=story-time" class="category-tile" data-cat="story-time">
+            <a href="/vision-board" class="category-tile" data-cat="vision-board">
                 <span class="ribbon-tab" aria-hidden="true"></span>
                 <div>
                     <span class="category-tile-index">05</span>
-                    <h3 class="category-tile-name">Story Time</h3>
-                    <p class="category-tile-desc">Reader-submitted stories.</p>
+                    <h3 class="category-tile-name">Vision Board Studio</h3>
+                    <p class="category-tile-desc">Turn your photos into a printable 2027 vision board.</p>
                 </div>
-                <span class="category-tile-cta">Read Story Time
+                <span class="category-tile-cta">Make my board
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
                 </span>
             </a>
@@ -205,8 +213,7 @@
                 <ul class="footer-social-list">
                     <li><a href="https://www.instagram.com/milkmondayss/" target="_blank" rel="noopener">Instagram ↗</a></li>
                     <li><a href="mailto:milkmondaysbiz@gmail.com">Email Editorial ↗</a></li>
-                    <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSeJXuNUvNWlvlJMZzQz0Re5Kmu2Ew5G_2smDMUnfhYkmn0gTw/viewform?usp=publish-editor" target="_blank" rel="noopener">Submit a Story Time Entry ↗</a></li>
-                    <li class="footer-fallback-link"><a href="https://forms.gle/ag7ZiZ99ivKEaoqaA" target="_blank" rel="noopener">Form not loading? Use backup link ↗</a></li>
+                    <li><a href="/vision-board">Vision Board Studio ↗</a></li>
                     <li class="footer-fallback-link"><a href="/privacy-policy">Privacy Policy</a></li>
                 </ul>
             </div>
