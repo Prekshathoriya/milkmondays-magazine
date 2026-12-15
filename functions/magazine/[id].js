@@ -91,7 +91,7 @@ async function handleArticleRequest(context) {
   const canonicalUrl = url.origin + '/magazine/' + encodeURIComponent(articleId);
   const pageTitle = post.title + ' — ' + SITE_NAME;
   const pageDescription = post.subtitle || DEFAULT_DESCRIPTION;
-  const pageImage = absoluteUrl(post.coverImage || FALLBACK_IMAGE, url.origin);
+  const pageImage = absoluteUrl(post.shareImage || post.coverImage || FALLBACK_IMAGE, url.origin);
   const publishedTime = post.date || '';
   const modifiedTime = post.dateModified || post.updated || publishedTime;
   const articleSection = post.category || '';

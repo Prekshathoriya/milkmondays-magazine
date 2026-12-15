@@ -15,6 +15,27 @@
     var COMMENTS_MAX_LENGTH = 1200;
 
     /* â”€â”€ STATE â”€â”€ */
+    // Keep the original editorial sources first. Only these two hosts need fallbacks.
+    document.addEventListener('error', function (event) {
+        var image = event.target;
+        if (!image || image.tagName !== 'IMG') return;
+        if (image.src === 'https://favim.com/pd/s3/orig/47/audrey-hepburn-blair-waldorf-blake-lively-breakfast-at-tiffany-chace-crawford-Favim.com-437408.jpg') {
+            event.stopImmediatePropagation();
+            image.src = 'https://i0.wp.com/forevermursal.com/wp-content/uploads/2023/06/gossip_girl_style-4.jpeg?fit=2095%2C1352&ssl=1';
+        } else if (image.src === 'https://thetylt.com/attachments/fbf55fb69c8ed366db8e9cdbc7c17cc11c3be4de/store/fill/2118/1412/f7082395bbcf550f55e2ece6acb920c4ae32f2834bdaed63f61e7d2a69c6/audreymarilyn-grid.jpg' && image.closest('.reader-body')) {
+            var pair = document.createElement('span');
+            pair.style.cssText = 'display:flex;align-items:center;gap:2%;margin:24px auto;max-width:660px';
+            ['https://compass-media.vogue.it/photos/67f04c38b7cab536fba67890/master/w_1600%2Cc_limit/MCDBRAT_EC006.jpg', 'https://dia.portalodia.com/media/editor/1493842799590a3b6fee029_1493842799_3x2_md1566302834.jpg'].forEach(function (src, index) {
+                var still = document.createElement('img');
+                still.alt = index ? 'Marilyn Monroe' : 'Audrey Hepburn';
+                still.style.cssText = 'width:' + (index ? '65%' : '33%') + ';min-width:0;height:auto;margin:0';
+                still.src = src;
+                pair.appendChild(still);
+            });
+            image.replaceWith(pair);
+        }
+    }, true);
+
     var allPosts      = [];
     var activeCategory = 'all';
     var activeCommentsArticleId = '';
