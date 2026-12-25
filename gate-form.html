@@ -618,7 +618,7 @@
     <div class="bar">A collection of everyday things. If it looks good, it belongs here.</div>
 
     <header class="site-header">
-        <a href="index.html" class="brand" aria-label="Milk Mondays — home">
+        <a href="/" class="brand" aria-label="Milk Mondays — home">
             <span class="m">Milk</span><span class="n">Mondays</span>
         </a>
     </header>
@@ -629,7 +629,7 @@
         <div class="gate-art-panel" aria-hidden="true">
             <div class="gate-art">
                 <div class="gate-art-badge">Members</div>
-                <img src="eyes.jpg"
+                <img src="/eyes.jpg"
                      alt="Illustration — the Milk Mondays archive, waiting."
                      loading="lazy"
                      onerror="this.style.display='none'">
@@ -664,7 +664,7 @@
                 <span class="card-eyebrow">One quick step</span>
                 <h1 class="card-title">Before you read…</h1>
                 <p class="card-intro">
-                    This is the members' side of the archive. Drop your name and email once
+                    This is the members' side of the archive. Drop your name, email and Instagram handle once
                     and we'll send you a quick code to confirm it's yours.
                     <strong>You'll land right back on the article you clicked.</strong>
                 </p>
@@ -701,6 +701,12 @@
                         <div class="email-suggestion" id="email-suggestion" role="status" aria-live="polite"></div>
                     </div>
 
+                    <div class="field">
+                        <label for="input-instagram">Instagram handle <span aria-hidden="true">*</span></label>
+                        <input type="text" id="input-instagram" name="instagram_handle"
+                               placeholder="@yourhandle" required maxlength="31" spellcheck="false"
+                               autocapitalize="none" autocomplete="off">
+                    </div>
                     <p class="error-msg" id="step1-error" role="alert" aria-live="assertive"></p>
 
                     <button type="submit" class="submit-btn" id="send-btn">
@@ -714,7 +720,7 @@
                         <circle cx="12" cy="12" r="9"/>
                         <path d="M12 8v4M12 16h.01"/>
                     </svg>
-                    We'll send a 6-digit code to your inbox. No password. No newsletter sign-up — just a quick hello.
+                    We'll send a 6-digit code to your inbox. No password or newsletter sign-up. Your Instagram handle is saved with your reader record. <a href="/privacy-policy">Privacy policy</a>.
                 </p>
             </div>
 
@@ -834,7 +840,9 @@
         var RESEND_WAIT_S   = 60;              /* seconds before resend is allowed */
 
         /* ── STATE ── */
-        var currentOTP       = '';
+        var challengeId      = '';
+        var currentInstagram = '';
+        var verifiedRedirect = '/magazine';
         var otpExpiry        = 0;
         var otpAttempts      = 0;
         var hasRedirected    = false;
@@ -845,7 +853,7 @@
 
         /* ── DOM REFS ── */
         var step1El, step2El;
-        var nameInput, emailInput, emailSuggestion;
+        var nameInput, emailInput, instagramInput, emailSuggestion;
         var otpBoxes = [];
         var sendBtn, verifyBtn, resendBtn, backBtn;
         var step1Error, step2Error;
@@ -908,6 +916,7 @@
             step2El           = document.getElementById('step-2');
             nameInput         = document.getElementById('input-name');
             emailInput        = document.getElementById('input-email');
+            instagramInput    = document.getElementById('input-instagram');
             emailSuggestion   = document.getElementById('email-suggestion');
             sendBtn           = document.getElementById('send-btn');
             verifyBtn         = document.getElementById('verify-btn');
@@ -1039,6 +1048,11 @@
                 );
             }
 
+            var handle = instagramInput.value.trim().replace(/^@/, '').toLowerCase();
+            if (!/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(handle)) {
+                return showStep1Error('Please enter a valid Instagram handle (up to 30 letters, numbers, periods or underscores).');
+            }
+            currentInstagram = handle;
             currentName  = name;
             currentEmail = email;
             sendVerificationCode();
@@ -1046,55 +1060,35 @@
 
         /* ════════════════════════════════════════════════════════════════
            OTP GENERATION & SENDING
-           The OTP is generated here in the browser (as before) and sent to
-           our own serverless endpoint, which relays it to Brevo. Brevo never
-           sees or generates the code itself — same trust model as the old
-           EmailJS setup, just with the API key kept off the client.
+           The server generates and validates the OTP; the browser receives only a challenge identifier.
         ════════════════════════════════════════════════════════════════ */
 
-        function generateOTP() {
-            var code = '';
-            for (var i = 0; i < OTP_LENGTH; i++) {
-                code += Math.floor(Math.random() * 10).toString();
-            }
-            return code;
-        }
-
         function sendVerificationCode() {
-            currentOTP  = generateOTP();
-            otpExpiry   = Date.now() + OTP_LIFETIME_MS;
-            otpAttempts = 0;
-
+            var isResend = step2El.style.display !== 'none';
             setStep1Loading(true);
-
+            if (resendBtn) resendBtn.disabled = true;
             fetch(SEND_OTP_ENDPOINT, {
-                method: 'POST',
+                method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    to_name:  currentName,
-                    to_email: currentEmail,
-                    otp_code: currentOTP
-                })
+                body: JSON.stringify({to_name:currentName,to_email:currentEmail,instagram_handle:currentInstagram})
             })
-            .then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) {
-                        throw new Error(data && data.error ? data.error : 'Failed to send code.');
-                    }
-                    return data;
-                });
-            })
-            .then(function () {
+            .then(function(res) { return res.json().then(function(data) {
+                if (!res.ok) throw new Error(data.error || 'Failed to send code.');
+                return data;
+            }); })
+            .then(function(data) {
+                challengeId = data.challenge_id;
+                otpExpiry = Date.now() + data.expires_in * 1000;
+                otpAttempts = 0;
                 setStep1Loading(false);
+                if (resendBtn) resendBtn.disabled = false;
                 transitionToStep2();
             })
-            .catch(function (err) {
-                console.error('[MM Gate] send-otp error:', err);
+            .catch(function(err) {
                 setStep1Loading(false);
-                showStep1Error(
-                    (err && err.message) ||
-                    'We couldn\'t send the code right now. Check your email address and try again, or refresh the page.'
-                );
+                if (resendBtn) resendBtn.disabled = false;
+                if (isResend) showStep2Error(err.message || 'Could not resend. Please try again.');
+                else showStep1Error(err.message || 'Could not send code. Please try again.');
             });
         }
 
@@ -1142,61 +1136,29 @@
         function handleStep2Submit(e) {
             e.preventDefault();
             clearStep2Error();
-
-            /* Lockout checks */
-            if (otpAttempts >= MAX_ATTEMPTS) {
-                showStep2Error(
-                    'No attempts remaining. Please click "Wrong email?" to go back and request a new code.'
-                );
+            if (otpAttempts >= MAX_ATTEMPTS || Date.now() > otpExpiry) {
+                showStep2Error('This code has expired or has no attempts left. Request a new code.');
                 return;
             }
-            if (Date.now() > otpExpiry) {
-                showStep2Error(
-                    'This code has expired (10-minute limit). ' +
-                    'Click "Wrong email?" to go back and send a new one.'
-                );
-                return;
-            }
-
             var entered = getOTPValue();
-            if (entered.length < OTP_LENGTH) {
-                showStep2Error('Please fill in all ' + OTP_LENGTH + ' digits of your code.');
-                return;
-            }
-
+            if (!/^\d{6}$/.test(entered)) { showStep2Error('Please fill all six digits.'); return; }
             setStep2Loading(true);
-            otpAttempts++;
-            updateAttemptsUI();
-
-            /* Short delay for UX feel — makes it feel like it's checking */
-            setTimeout(function () {
-                if (entered === currentOTP) {
-                    handleVerificationSuccess();
-                } else {
-                    setStep2Loading(false);
-                    var remaining = MAX_ATTEMPTS - otpAttempts;
-                    if (remaining > 0) {
-                        showStep2Error(
-                            'Incorrect code. ' +
-                            remaining + ' attempt' + (remaining === 1 ? '' : 's') +
-                            ' remaining.'
-                        );
-                    } else {
-                        showStep2Error(
-                            'No attempts remaining. ' +
-                            'Click "Wrong email?" to go back and request a new code.'
-                        );
-                        /* Disable verify button after lockout */
-                        if (verifyBtn) verifyBtn.disabled = true;
+            fetch('/api/verify-otp', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({challenge_id:challengeId,code:entered,redirect:getRedirectDest()})})
+                .then(function(res) { return res.json().then(function(data) {
+                    if (!res.ok) {
+                        if (typeof data.remaining === 'number') {otpAttempts=MAX_ATTEMPTS-data.remaining;updateAttemptsUI();}
+                        throw new Error(data.error || 'Verification failed.');
                     }
+                    return data;
+                }); })
+                .then(function(data) { verifiedRedirect = data.redirect || '/magazine'; handleVerificationSuccess(); })
+                .catch(function(err) {
+                    setStep2Loading(false);
+                    showStep2Error(err.message || 'Could not verify. Please try again.');
                     clearOTPBoxes();
-                    /* Colour boxes red briefly */
-                    otpBoxes.forEach(function (b) {
-                        b.classList.add('error');
-                        setTimeout(function () { b.classList.remove('error'); }, 600);
-                    });
-                }
-            }, 700);
+                    if (verifyBtn) verifyBtn.disabled = true;
+                });
         }
 
         /* ════════════════════════════════════════════════════════════════
@@ -1244,7 +1206,7 @@
 
             /* ── 4. Redirect ── */
             setTimeout(function () {
-                window.location.href = getRedirectDest();
+                window.location.replace(verifiedRedirect);
             }, 950);
         }
 
@@ -1276,7 +1238,7 @@
 
             /* Reset attempt state */
             otpAttempts = 0;
-            currentOTP  = '';
+            challengeId = '';
             otpExpiry   = 0;
             clearOTPBoxes();
 
@@ -1295,9 +1257,6 @@
             clearResendTimer();
             clearStep2Error();
             clearOTPBoxes();
-            otpAttempts = 0;
-            updateAttemptsUI();
-
             /* Re-enable verify button */
             if (verifyBtn) verifyBtn.disabled = true; /* disabled until boxes filled */
 
@@ -1518,13 +1477,13 @@
         }
 
         function getRedirectDest() {
-            var params = new URLSearchParams(window.location.search);
-            var dest   = params.get('redirect');
-            /* Sanity check: only allow relative paths / known extensions */
-            if (!dest || !/^(https?:\/\/|\/|[^:]+\.html(\?.*)?$)/.test(dest)) {
-                dest = 'magazine.html';
-            }
-            return dest;
+            if (typeof window.__mmGateRedirect === 'string') return window.__mmGateRedirect;
+            var dest = new URLSearchParams(window.location.search).get('redirect');
+            try {
+                var u = new URL(dest || '/magazine', window.location.origin);
+                if (u.origin === window.location.origin && /^\/magazine(?:\.html|\/[a-zA-Z0-9_-]+)?\/?$/.test(u.pathname)) return u.pathname + u.search;
+            } catch(e) {}
+            return '/magazine';
         }
 
         function escHTML(str) {

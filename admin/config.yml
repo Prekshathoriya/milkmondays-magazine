@@ -8,7 +8,7 @@ public_folder: "/assets/uploads"
 collections:
   - name: "posts"
     label: "Magazine Entries"
-    folder: "content/posts_source" # Working raw text document repository tracking
+    folder: "content/posts_source" # Metadata only: article bodies must be stored in private D1
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
     format: "json" # Outputs structured raw files to cleanly update your app.js index
@@ -33,4 +33,4 @@ collections:
           hint: "Used for 'More <Topic>' links under related articles. Pick any that apply, or leave blank.",
           options: ["Gossip Girl", "The Summer I Turned Pretty", "My Life with the Walter Boys", "Off Campus", "Euphoria", "Bridgerton", "Ginny & Georgia", "Spider-Man", "Taylor Swift", "Kendall Jenner & Jacob Elordi", "Kylie Jenner", "Rihanna", "Hailey Bieber", "Ariana Grande", "Alia Bhatt", "Vogue", "Victoria's Secret", "Rhode Skin"]
         }
-      - { label: "Body Copy Editorial Entry", name: "body", widget: "markdown" }
+      # Full article body is stored privately in D1, not in this public Git repository.

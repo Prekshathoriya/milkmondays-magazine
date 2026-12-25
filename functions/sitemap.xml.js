@@ -1,7 +1,8 @@
+import {posts} from './_private/posts.js';
 /**
  * Cloudflare Pages Function
  *
- * Generates /sitemap.xml from content/posts.json so newly published entries
+ * Generates /sitemap.xml from the public metadata-only article index so newly published entries
  * cannot silently fall out of Google discovery when the content file changes.
  */
 
@@ -16,19 +17,6 @@ export async function onRequestHead(context) {
 async function buildSitemap(context) {
   const requestUrl = new URL(context.request.url);
   const origin = requestUrl.origin;
-  const postsResponse = await context.env.ASSETS.fetch(
-    new URL('/content/posts.json', origin),
-  );
-
-  if (!postsResponse.ok) {
-    return new Response(null, {
-      status: 503,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  }
-
-  const data = await postsResponse.json();
-  const posts = Array.isArray(data && data.posts) ? data.posts : [];
   const seen = new Set();
   const articleEntries = [];
   let newestLastmod = '';

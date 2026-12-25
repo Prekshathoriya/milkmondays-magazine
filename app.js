@@ -69,6 +69,8 @@
         bindNav();
         bindModal();
         bindSearch();
+        window.addEventListener('popstate', function () { window.location.reload(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
         loadPosts();
 
         /* â”€â”€ BACK TO TOP BUTTON â”€â”€ */
@@ -347,7 +349,7 @@
        LOAD POSTS
     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     function loadPosts() {
-        fetch(POSTS_URL)
+        fetch(POSTS_URL, {cache:"no-store"})
             .then(function (r) {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 return r.json();
@@ -394,14 +396,7 @@
                 if (targetId) {
                     var match = allPosts.find(function (p) { return p.id === targetId; });
                     if (match) {
-                        /* Direct article responses are server-rendered by the
-                           Cloudflare Pages Function. Open those immediately so
-                           search/organic landings stay on the canonical article
-                           instead of being redirected to the email gate. Normal
-                           in-site card clicks still use checkGateAndOpen(), so
-                           the existing reader gate continues to work there. */
-                        if (window.__mmServerArticle === true) launchReader(match);
-                        else checkGateAndOpen(match);
+                        checkGateAndOpen(match, undefined, true);
                     }
                 }
             })
@@ -568,19 +563,34 @@
     /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
        GATE
     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-    function checkGateAndOpen(post, scrollToTop) {
-        if (gatePassed()) {
-            launchReader(post, scrollToTop);
-        } else {
-            var returnUrl = window.location.origin + '/magazine/' + encodeURIComponent(post.id);
-            window.location.href = 'gate-form.html?redirect=' + encodeURIComponent(returnUrl);
-        }
+    function checkGateAndOpen(post, scrollToTop, alreadyAtArticle) {
+        var id = post.id;
+        // All access decisions happen on the server. Never trust localStorage.
+        var requestVersion = ++readerLoadVersion;
+        fetch('/api/article?id=' + encodeURIComponent(id), {cache:'no-store',credentials:'same-origin'})
+            .then(function(r) {
+                if (requestVersion !== readerLoadVersion) return null;
+                if (r.status === 401) {
+                    window.location.assign(articleUrl(id));
+                    return null;
+                }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function(data) {
+                if (!data || !data.post || requestVersion !== readerLoadVersion) return;
+                launchReader(data.post, scrollToTop, alreadyAtArticle);
+            })
+            .catch(function() {
+                if (requestVersion !== readerLoadVersion) return;
+                if (window.location.pathname !== articleUrl(id)) window.location.assign(articleUrl(id));
+            });
     }
 
     /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
        ARTICLE READER
     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-    function launchReader(post, scrollToTop) {
+    function launchReader(post, scrollToTop, alreadyAtArticle) {
         if (!modalBody) return;
         stopComments();
 
@@ -590,7 +600,7 @@
            queued render from reopening content after the reader was closed. */
         var loadVersion = ++readerLoadVersion;
         modalBody.textContent = '';
-        try { window.history.pushState({}, '', '/magazine/' + encodeURIComponent(post.id)); } catch (e) {}
+        try { if (!alreadyAtArticle && window.location.pathname !== articleUrl(post.id)) window.history.pushState({}, '', articleUrl(post.id)); } catch (e) {}
         openModal();
         window.requestAnimationFrame(function () {
             window.requestAnimationFrame(function () {

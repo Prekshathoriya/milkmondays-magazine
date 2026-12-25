@@ -1,35 +1,6 @@
-/**
- * Cloudflare Pages Function
- * -------------------------------------------------------------------------
- * Route: GET /magazine/:id
- * -------------------------------------------------------------------------
- * WHY THIS EXISTS
- * magazine.html is a client-rendered single-page app: the real article
- * title / description / cover image only get put into the DOM after
- * app.js fetches /content/posts.json and runs. Social crawlers (Facebook,
- * WhatsApp, Instagram, X/Twitter, Telegram, Discord, LinkedIn, iMessage)
- * do not execute JavaScript, so they only ever saw the generic, static
- * <title>/<meta description> in magazine.html and no og:image at all —
- * which is why link previews showed up blank, grey, or identical for
- * every article.
- *
- * WHAT THIS FUNCTION DOES
- * It intercepts requests to an individual article URL (/magazine/<id>),
- * looks that post up in content/posts.json, fetches the *exact same*
- * magazine.html shell that the site already serves, rewrites the <head>
- * metadata for that article, and places the article body in the initial
- * HTML response. This gives crawlers and no-JavaScript readers meaningful
- * content immediately; app.js then hydrates the same reader experience for
- * real visitors (likes, comments, sharing, related articles, and so on).
- *
- * NOTE ON ROUTING
- * Cloudflare Pages Functions take precedence over the _redirects file for
- * any route they match, so this Function fully handles /magazine/:id and
- * the old "/magazine/:id -> /magazine?article=:id" redirect rule in
- * _redirects is simply not consulted for these requests. Nothing else in
- * _redirects needed to change.
- */
-
+// Article metadata is public; the article body is served only after server authentication.
+import {findPost,fullPost} from '../_private/posts.js';
+import {session,responseHeaders} from '../_private/reader-auth.js';
 const FALLBACK_IMAGE = '/android-chrome-512x512.png';
 const SITE_NAME = 'Milk Mondays';
 const DEFAULT_DESCRIPTION =
@@ -48,45 +19,13 @@ async function handleArticleRequest(context) {
   const url = new URL(request.url);
   const articleId = params && params.id ? String(params.id) : '';
 
-  /* ── Fetch the shared posts data straight from the deployed static
-     asset (same file app.js itself reads from content/posts.json), so
-     there's a single source of truth and no separate content to keep
-     in sync. ── */
-  let post = null;
-  let postsLoaded = false;
-  try {
-    const postsRes = await env.ASSETS.fetch(new URL('/content/posts.json', url.origin));
-    if (postsRes.ok) {
-      postsLoaded = true;
-      const data = await postsRes.json();
-      const posts = (data && data.posts) || [];
-      post = posts.find(function (p) { return p && p.id === articleId; }) || null;
-    }
-  } catch (err) {
-    /* A transient content-source failure is handled below with a retryable
-       503 so crawlers do not permanently drop a valid article URL. */
-    post = null;
-  }
-
-  if (!postsLoaded) {
-    return serviceUnavailableResponse(request.method);
-  }
-
-  /* Unknown article paths must be real 404s. Returning the generic magazine
-     shell with a 200 status makes search engines treat arbitrary URLs as
-     valid pages and can create large numbers of soft-404s. */
-  if (!post) {
-    return notFoundResponse(request.method);
-  }
-
-  /* ── Fetch the untouched magazine.html shell. Using the ASSETS
-     binding (rather than re-fetching over the network) means this
-     always reflects the exact deployed file, including any future
-     edits to magazine.html, with no extra latency or DNS hop. ── */
-  const shellRes = await env.ASSETS.fetch(new URL('/magazine', url.origin));
-  if (!shellRes.ok) {
-    return shellRes;
-  }
+  let post = findPost(articleId);
+  if (!post) return notFoundResponse(request.method);
+  let verified = false;
+  try { verified = !!await session(env, request); } catch { /* fail closed */ }
+  if (verified) { try { post=await fullPost(env,articleId); } catch { return serviceUnavailableResponse(request.method); } }
+  const shellRes = await env.ASSETS.fetch(new URL(verified ? '/magazine' : '/gate-form', url.origin));
+  if (!shellRes.ok) return serviceUnavailableResponse(request.method);
 
   const canonicalUrl = url.origin + '/magazine/' + encodeURIComponent(articleId);
   const pageTitle = post.title + ' — ' + SITE_NAME;
@@ -96,7 +35,7 @@ async function handleArticleRequest(context) {
   const modifiedTime = post.dateModified || post.updated || publishedTime;
   const articleSection = post.category || '';
   const articleTags = Array.isArray(post.tags) ? post.tags.filter(Boolean) : [];
-  const serverArticleHtml = buildServerArticleHtml(post);
+  const serverArticleHtml = verified ? buildServerArticleHtml(post) : "";
 
   const articleSchema = {
     '@context': 'https://schema.org',
@@ -137,8 +76,20 @@ async function handleArticleRequest(context) {
     '<meta property="og:image:alt" content="' + escAttr(post.title) + '">' +
     '<meta name="twitter:image:alt" content="' + escAttr(post.title) + '">' +
     '<script type="application/ld+json">' + safeJson(articleSchema) + '</script>' +
-    '<script>window.__mmArticleId = ' + JSON.stringify(articleId) +
-      '; window.__mmServerArticle = true;</script>';
+    (verified ? '<script>window.__mmArticleId = ' + safeJson(articleId) +
+      '; window.__mmServerArticle = true;</script>' :
+      '<meta name="description" content="' + escAttr(pageDescription) + '">' +
+      '<link rel="canonical" href="' + escAttr(canonicalUrl) + '">' +
+      '<meta property="og:type" content="article">' +
+      '<meta property="og:title" content="' + escAttr(pageTitle) + '">' +
+      '<meta property="og:description" content="' + escAttr(pageDescription) + '">' +
+      '<meta property="og:image" content="' + escAttr(pageImage) + '">' +
+      '<meta property="og:url" content="' + escAttr(canonicalUrl) + '">' +
+      '<meta name="twitter:card" content="summary_large_image">' +
+      '<meta name="twitter:title" content="' + escAttr(pageTitle) + '">' +
+      '<meta name="twitter:description" content="' + escAttr(pageDescription) + '">' +
+      '<meta name="twitter:image" content="' + escAttr(pageImage) + '">' +
+      '<script>window.__mmGateRedirect = ' + safeJson('/magazine/' + encodeURIComponent(articleId)) + ';</script>');
 
   const rewriter = new HTMLRewriter()
     .on('title', {
@@ -188,7 +139,7 @@ async function handleArticleRequest(context) {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=UTF-8',
-      'Cache-Control': 'public, max-age=300, stale-while-revalidate=60',
+      ...responseHeaders,
       'Link': '<' + canonicalUrl + '>; rel="canonical"',
       'X-Robots-Tag': 'index, follow',
       'X-Content-Type-Options': 'nosniff',

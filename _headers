@@ -1,0 +1,6 @@
+/gate-form
+  Cache-Control: private, no-store, max-age=0
+/gate-form.html
+  Cache-Control: private, no-store, max-age=0
+/content/posts.json
+  Cache-Control: no-store, max-age=0
