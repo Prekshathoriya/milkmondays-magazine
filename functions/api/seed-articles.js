@@ -6,8 +6,15 @@ const SOURCE = '623245ae13c2afdb96a0f4aea86ef106205609025b7fb0be1a425d655bed727c
 const HEADERS = {'Cache-Control':'no-store','Content-Type':'application/json; charset=UTF-8','X-Content-Type-Options':'nosniff'};
 const hex = b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const output=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:HEADERS});
+export async function onRequestGet(){
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>Article migration</title><body><h1>One-time article migration</h1><form method="post"><label>Migration token <input type="password" name="token" required autocomplete="off"></label><button type="submit">Migrate next batch</button></form></body></html>',{headers:{'Cache-Control':'no-store','Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'",'X-Robots-Tag':'noindex'}});
+}
 export async function onRequestPost({request,env}){
-  const token=request.headers.get('Authorization')||'';
+  let token=request.headers.get('Authorization')||'';
+  if(!token&&request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')){
+    if(Number(request.headers.get('Content-Length')||0)>512)return output({error:'Not found'},404);
+    const form=await request.formData(); token='Bearer '+String(form.get('token')||'');
+  }
   if(!/^Bearer [A-Za-z0-9_-]{64}$/.test(token))return output({error:'Not found'},404);
   const got=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token.slice(7))));
   let diff=0;for(let i=0;i<64;i++)diff|=got.charCodeAt(i)^EXPECTED.charCodeAt(i);
@@ -24,7 +31,6 @@ export async function onRequestPost({request,env}){
     if(hex(await crypto.subtle.digest('SHA-256',bytes))!==SOURCE)return output({error:'Source changed; stopped before writes'},409);
     const posts=JSON.parse(new TextDecoder().decode(bytes)).posts;
     if(!Array.isArray(posts)||posts.length!==153||new Set(posts.map(p=>p.id)).size!==153||posts.some(p=>typeof p.body!=='string'))return output({error:'Invalid corpus'},409);
-    const statements=posts.map(p=>db.prepare('INSERT INTO mm_articles(id,json,source_hash) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json,source_hash=excluded.source_hash').bind(p.id,JSON.stringify(p),SOURCE));
     // D1 free plan per-invocation query limit: write batches in two bounded requests.
     const missing=(await db.prepare('SELECT id FROM mm_articles WHERE source_hash=?').bind(SOURCE).all()).results;
     const done=new Set(missing.map(p=>p.id));
