@@ -664,7 +664,7 @@
                 <span class="card-eyebrow">One quick step</span>
                 <h1 class="card-title">Before you read…</h1>
                 <p class="card-intro">
-                    This is the members' side of the archive. Drop your name, email and Instagram handle once
+                    This is the members' side of the archive. Drop your name and email once
                     and we'll send you a quick code to confirm it's yours.
                     <strong>You'll land right back on the article you clicked.</strong>
                 </p>
@@ -701,12 +701,6 @@
                         <div class="email-suggestion" id="email-suggestion" role="status" aria-live="polite"></div>
                     </div>
 
-                    <div class="field">
-                        <label for="input-instagram">Instagram handle <span aria-hidden="true">*</span></label>
-                        <input type="text" id="input-instagram" name="instagram_handle"
-                               placeholder="@yourhandle" required maxlength="31" spellcheck="false"
-                               autocapitalize="none" autocomplete="off">
-                    </div>
                     <p class="error-msg" id="step1-error" role="alert" aria-live="assertive"></p>
 
                     <button type="submit" class="submit-btn" id="send-btn">
@@ -720,7 +714,7 @@
                         <circle cx="12" cy="12" r="9"/>
                         <path d="M12 8v4M12 16h.01"/>
                     </svg>
-                    We'll send a 6-digit code to your inbox. No password or newsletter sign-up. Your Instagram handle is saved with your reader record. <a href="/privacy-policy">Privacy policy</a>.
+                    We'll send a 6-digit code to your inbox. No password or newsletter sign-up. <a href="/privacy-policy">Privacy policy</a>.
                 </p>
             </div>
 
@@ -841,7 +835,6 @@
 
         /* ── STATE ── */
         var challengeId      = '';
-        var currentInstagram = '';
         var verifiedRedirect = '/magazine';
         var otpExpiry        = 0;
         var otpAttempts      = 0;
@@ -853,7 +846,7 @@
 
         /* ── DOM REFS ── */
         var step1El, step2El;
-        var nameInput, emailInput, instagramInput, emailSuggestion;
+        var nameInput, emailInput, emailSuggestion;
         var otpBoxes = [];
         var sendBtn, verifyBtn, resendBtn, backBtn;
         var step1Error, step2Error;
@@ -916,7 +909,6 @@
             step2El           = document.getElementById('step-2');
             nameInput         = document.getElementById('input-name');
             emailInput        = document.getElementById('input-email');
-            instagramInput    = document.getElementById('input-instagram');
             emailSuggestion   = document.getElementById('email-suggestion');
             sendBtn           = document.getElementById('send-btn');
             verifyBtn         = document.getElementById('verify-btn');
@@ -1048,11 +1040,6 @@
                 );
             }
 
-            var handle = instagramInput.value.trim().replace(/^@/, '').toLowerCase();
-            if (!/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(handle)) {
-                return showStep1Error('Please enter a valid Instagram handle (up to 30 letters, numbers, periods or underscores).');
-            }
-            currentInstagram = handle;
             currentName  = name;
             currentEmail = email;
             sendVerificationCode();
@@ -1070,7 +1057,7 @@
             fetch(SEND_OTP_ENDPOINT, {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({to_name:currentName,to_email:currentEmail,instagram_handle:currentInstagram})
+                body: JSON.stringify({to_name:currentName,to_email:currentEmail})
             })
             .then(function(res) { return res.json().then(function(data) {
                 if (!res.ok) throw new Error(data.error || 'Failed to send code.');

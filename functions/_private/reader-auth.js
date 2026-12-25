@@ -24,11 +24,6 @@ export function safeDestination(raw, request) {
   } catch {}
   return '/magazine';
 }
-export function normalizeHandle(raw) {
-  if(typeof raw!=='string') return null;
-  const h=raw.trim().replace(/^@/,'').toLowerCase();
-  return /^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(h)?h:null;
-}
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function secret(env) {const s=env.MM_READER_SESSION_SECRET||env.COMMENTS_IDENTITY_SECRET; return typeof s==='string'&&s.length>=32?s:null;}
 export function configured(env){return !!(env.COMMENTS_DB&&secret(env));}
@@ -64,6 +59,7 @@ export async function readJson(request) {
   const data=new Uint8Array(size);let off=0;for(const p of parts){data.set(p,off);off+=p.length;}
   return JSON.parse(new TextDecoder().decode(data));
 }
+// Legacy instagram_handle columns remain empty for new records; no handle is requested or read.
 export async function ensureTables(env) {
   await env.COMMENTS_DB.batch([
     env.COMMENTS_DB.prepare('CREATE TABLE IF NOT EXISTS mm_readers (reader_id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, instagram_handle TEXT NOT NULL, created_at INTEGER NOT NULL, verified_at INTEGER NOT NULL)'),
@@ -88,8 +84,8 @@ export async function startOtp({request,env}){
   if(!sameOrigin(request))return problem(403,'Request not permitted.');
   if(!configured(env)||!env.BREVO_API_KEY)return problem(503,'Email verification is temporarily unavailable.');
   let b;try{b=await readJson(request);}catch{return problem(400,'Invalid request.');}
-  const name=typeof b?.to_name==='string'?b.to_name.trim():'', email=typeof b?.to_email==='string'?b.to_email.trim().toLowerCase():'', handle=normalizeHandle(b?.instagram_handle);
-  if(name.length<2||name.length>80||/[\x00-\x1f\x7f]/.test(name)||email.length>200||!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,63}$/.test(email)||!handle)return problem(400,'Enter your name, a valid email and Instagram handle.');
+  const name=typeof b?.to_name==='string'?b.to_name.trim():'', email=typeof b?.to_email==='string'?b.to_email.trim().toLowerCase():'';
+  if(name.length<2||name.length>80||/[\x00-\x1f\x7f]/.test(name)||email.length>200||!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,63}$/.test(email))return problem(400,'Enter your name and a valid email.');
   const now=Date.now(), db=env.COMMENTS_DB;
   try{
     await ensureTables(env);
@@ -106,7 +102,7 @@ export async function startOtp({request,env}){
       db.prepare('UPDATE mm_reader_otp SET used=1 WHERE email=? AND used=0').bind(email)
     ]);
     const id=b64(crypto.getRandomValues(new Uint8Array(32))), code=emailCode(), digest=await mac(env,'otp',id+':'+code);
-    await db.prepare('INSERT INTO mm_reader_otp(id,email,name,instagram_handle,digest,expires) VALUES(?,?,?,?,?,?)').bind(id,email,name,handle,digest,now+600000).run();
+    await db.prepare('INSERT INTO mm_reader_otp(id,email,name,instagram_handle,digest,expires) VALUES(?,?,?,?,?,?)').bind(id,email,name,'',digest,now+600000).run();
     const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const sent=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json','Accept':'application/json','api-key':env.BREVO_API_KEY},body:JSON.stringify({sender:{name:env.BREVO_SENDER_NAME||'Milk Mondays',email:env.BREVO_SENDER_EMAIL||'milkmondaysbiz@gmail.com'},to:[{name,email}],subject:'Your Milk Mondays sign-in code',htmlContent:'<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px"><p>Hi '+escape(name)+',</p><p>Your one-time access code for Milk Mondays:</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px;text-align:center;padding:16px;background:#FAF9F6;border:1px solid #121212">'+code+'</p><p>This code expires in 10 minutes. If you did not request this, you can safely ignore this email.</p><p>Milk Mondays</p></div>'})});
     if(!sent.ok){await db.prepare('DELETE FROM mm_reader_otp WHERE id=?').bind(id).run(); return problem(502,'Could not send the verification email. Please try again shortly.');}
@@ -122,11 +118,11 @@ export async function verifyOtp({request,env}){
   try{
     await ensureTables(env);
     const digest=await mac(env,'otp',b.challenge_id+':'+b.code);
-    const row=await db.prepare('UPDATE mm_reader_otp SET attempts=attempts+1, used=CASE WHEN digest=? THEN 1 ELSE 0 END WHERE id=? AND expires>? AND used=0 AND attempts<3 RETURNING email,name,instagram_handle,attempts,used').bind(digest,b.challenge_id,now).first();
+    const row=await db.prepare('UPDATE mm_reader_otp SET attempts=attempts+1, used=CASE WHEN digest=? THEN 1 ELSE 0 END WHERE id=? AND expires>? AND used=0 AND attempts<3 RETURNING email,name,attempts,used').bind(digest,b.challenge_id,now).first();
     if(!row)return problem(400,'This code has expired or has no attempts left. Request a new code.',{remaining:0});
     if(!row.used)return problem(400,'Incorrect code.',{remaining:3-row.attempts});
     const readerId=await mac(env,'reader-id',row.email);
-    const reader=await db.prepare('INSERT INTO mm_readers(reader_id,email,name,instagram_handle,created_at,verified_at) VALUES(?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,instagram_handle=excluded.instagram_handle,verified_at=excluded.verified_at RETURNING reader_id').bind(readerId,row.email,row.name,row.instagram_handle,now,now).first();
+    const reader=await db.prepare('INSERT INTO mm_readers(reader_id,email,name,instagram_handle,created_at,verified_at) VALUES(?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,verified_at=excluded.verified_at RETURNING reader_id').bind(readerId,row.email,row.name,'',now,now).first();
     if (!reader) return problem(503,'Could not save reader profile. Please request a new code.');
     return json({success:true,redirect:safeDestination(b.redirect,request)},200,{'Set-Cookie':await issueCookie(env,reader.reader_id)});
   }catch{return problem(503,'Verification is temporarily unavailable. Please request a new code.');}
