@@ -596,18 +596,21 @@
         @media (max-width: 760px) {
             .gate-wrap {
                 grid-template-columns: 1fr;
-                gap: 32px;
-                margin-top: 36px;
+                gap: 24px;
+                margin-top: 24px;
             }
-            .gate-art { max-width: 260px; }
-            .gate-art-panel { display: flex; flex-direction: column; align-items: flex-start; }
+            .gate-art { flex: 0 0 120px; width: 120px; }
+            .gate-art-panel { display: flex; align-items: center; gap: 20px; }
+            .gate-art-meta { margin-top: 0; }
+            .gate-art-badge { left: 12px; padding: 4px 8px; }
             .card { padding: 36px 28px; }
-            .otp-box { width: 42px; height: 52px; font-size: 20px; }
-            .otp-container { gap: 8px; }
+            .field input[type="text"], .field input[type="email"] { min-height: 44px; font-size: 16px; }
+            .otp-container { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 5px; margin-inline: -10px; }
+            input[type="text"].otp-box { box-sizing: border-box; width: 100%; min-width: 44px; height: 48px; font-size: 20px; padding: 0; }
+            .submit-btn { min-height: 44px; }
         }
         @media (max-width: 400px) {
-            .otp-box { width: 36px; height: 46px; font-size: 18px; }
-            .otp-container { gap: 6px; }
+            .otp-container { gap: 4px; }
             .card { padding: 28px 20px; }
         }
     </style>

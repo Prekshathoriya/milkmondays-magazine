@@ -4211,3 +4211,9 @@ body::before {
     aspect-ratio: auto;
     height: auto;
 }
+
+/* Mobile reader controls: keep the magazine layout, with comfortable touch targets. */
+@media (max-width: 760px) {
+    .site-search-input { min-height: 44px; font-size: 16px; }
+    .modal-close { width: 44px; height: 44px; }
+}
